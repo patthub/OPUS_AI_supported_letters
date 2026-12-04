@@ -1,0 +1,432 @@
+[
+  {
+    "entity": "letter",
+    "emlo_column": "LETTER Number",
+    "opus_field": null,
+    "transform": "row_number",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": "schema:identifier",
+    "notes": "Kolejny numer 1,2,3... (EMLO i tak nadaje wlasna numeracje)"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "LETTER ID from PARTNER PROJECT",
+    "opus_field": "letter_manifestation_ID",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:identifier",
+    "notes": "OPUS letter_manifestation_ID — SPÓJNE z People/Places ('ID from partner project' = ID z tabeli głównej OPUS). To NIE letter_in_collection (prefiks kolekcji jest tylko częścią ID, np. Smith1_letter_7). Stare ID Roberta/Cezarego siedzą w notes ('...in the old chart') — osobna decyzja jeśli mają trafić do EMLO."
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DATE AS MARKED ON LETTER",
+    "opus_field": "date_as_marked",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:dateAsMarked",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "CALENDAR",
+    "opus_field": null,
+    "transform": "hardcoded",
+    "value": "G",
+    "editable": true,
+    "rdf_predicate": null,
+    "notes": "Gregorian domyślnie"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "YEAR DATE OF LETTER",
+    "opus_field": "date_of_letter",
+    "transform": "date_year",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": "schema:dateCreated",
+    "notes": "split ISO YYYY-MM-DD → YYYY"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "MONTH DATE OF LETTER",
+    "opus_field": "date_of_letter",
+    "transform": "date_month",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "split ISO → MM"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DAY DATE OF LETTER",
+    "opus_field": "date_of_letter",
+    "transform": "date_day",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "split ISO → DD"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DATE INFERRED",
+    "opus_field": "date_of_letter_certainty",
+    "transform": "cert_inferred",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "enum → 1 jeśli 'inferred'"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DATE UNCERTAIN",
+    "opus_field": "date_of_letter_certainty",
+    "transform": "cert_uncertain",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "1 jeśli 'uncertain'"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DATE APPROXIMATE",
+    "opus_field": "date_of_letter_certainty",
+    "transform": "cert_approximate",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "1 jeśli 'approximate'"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "AUTHOR",
+    "opus_field": "author_name",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:author",
+    "notes": "nazwa autora"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "EMLO ID of AUTHOR",
+    "opus_field": "author_ID",
+    "transform": "emlo_id",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:author",
+    "notes": "lookup OPUS ID → emlo_short z emlo_lookup.json (tylko jednoznaczne trafienia)"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "AUTHOR AS MARKED",
+    "opus_field": "author_as_marked",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:authorAsMarked",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "AUTHOR INFERRED",
+    "opus_field": "author_certainty",
+    "transform": "cert_inferred",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "AUTHOR UNCERTAIN",
+    "opus_field": "author_certainty",
+    "transform": "cert_uncertain",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "RECIPIENT",
+    "opus_field": "recipient_name",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:recipient",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "EMLO ID of RECIPIENT",
+    "opus_field": "recipient_ID",
+    "transform": "emlo_id",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:recipient",
+    "notes": "lookup OPUS ID → emlo_short z emlo_lookup.json (tylko jednoznaczne trafienia)"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "RECIPIENT AS MARKED",
+    "opus_field": "recipient_as_marked",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:recipientAsMarked",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "RECIPIENT INFERRED",
+    "opus_field": "recipient_certainty",
+    "transform": "cert_inferred",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "RECIPIENT UNCERTAIN",
+    "opus_field": "recipient_certainty",
+    "transform": "cert_uncertain",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "ORIGIN NAME",
+    "opus_field": "origin_place_name",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:locationCreated",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "EMLO ID of ORIGIN PLACE",
+    "opus_field": "origin_place_ID",
+    "transform": "emlo_id",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:locationCreated",
+    "notes": "lookup OPUS ID → emlo_short z emlo_lookup.json (tylko jednoznaczne trafienia)"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "ORIGIN AS MARKED",
+    "opus_field": null,
+    "transform": "hardcoded",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:originAsMarked",
+    "notes": "decyzja otwarta — czy origin_place_name to forma kanoniczna?"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "ORIGIN INFERRED",
+    "opus_field": "origin_place_certainty",
+    "transform": "cert_inferred",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "ORIGIN UNCERTAIN",
+    "opus_field": "origin_place_certainty",
+    "transform": "cert_uncertain",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DESTINATION NAME",
+    "opus_field": "destination_place_name",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:destination",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "EMLO ID of DESTINATION PLACE",
+    "opus_field": "destination_place_ID",
+    "transform": "emlo_id",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:destination",
+    "notes": "lookup OPUS ID → emlo_short z emlo_lookup.json (tylko jednoznaczne trafienia)"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DESTINATION AS MARKED",
+    "opus_field": null,
+    "transform": "hardcoded",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:destinationAsMarked",
+    "notes": "j.w. dla destination"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DESTINATION INFERRED",
+    "opus_field": "destination_place_certainty",
+    "transform": "cert_inferred",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "DESTINATION UNCERTAIN",
+    "opus_field": "destination_place_certainty",
+    "transform": "cert_uncertain",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "—"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "ABSTRACT",
+    "opus_field": "abstract",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "dcterms:abstract",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "KEYWORDS",
+    "opus_field": "keywords_manual",
+    "transform": "pipe_to_semi",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "dcterms:subject",
+    "notes": "fallback do keywords_aggregated"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "LANGUAGES",
+    "opus_field": "languages",
+    "transform": "pipe_to_semi",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:inLanguage",
+    "notes": "| → ;"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "INCIPIT",
+    "opus_field": "incipit",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "opus:incipit",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "NOTES ON LETTER",
+    "opus_field": null,
+    "transform": "hardcoded",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "skos:note",
+    "notes": "Celowo puste — OPUS notes zawiera notatki wewnetrzne projektu"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "PEOPLE MENTIONED",
+    "opus_field": "people_mentioned_names",
+    "transform": "pipe_to_semi",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:mentions",
+    "notes": "| → ;"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "EMLO ID PERSON MENTIONED",
+    "opus_field": "people_mentioned_IDs",
+    "transform": "emlo_id",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:mentions",
+    "notes": "lookup OPUS ID → emlo_short z emlo_lookup.json (tylko jednoznaczne trafienia)"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "RELATED RESOURCE URL",
+    "opus_field": "letter_url",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "schema:url",
+    "notes": "URIRef w RDF"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "MS MANIFESTATION",
+    "opus_field": null,
+    "transform": "hardcoded",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": null,
+    "notes": "decyzja z RAM"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "REPOSITORY",
+    "opus_field": "repository_name",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "dcterms:isPartOf",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "SHELFMARK",
+    "opus_field": "shelfmark",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "bibo:locator",
+    "notes": "1:1"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "PRINT or DIGITAL MANIFESTATION",
+    "opus_field": "document_type.1",
+    "transform": "is_print_p",
+    "value": null,
+    "editable": false,
+    "rdf_predicate": null,
+    "notes": "='P' gdy wartość = 'print'"
+  },
+  {
+    "entity": "letter",
+    "emlo_column": "PRINTED or DIGITAL COPY DETAILS",
+    "opus_field": "print_information",
+    "transform": "direct",
+    "value": null,
+    "editable": true,
+    "rdf_predicate": "bibo:edition",
+    "notes": "1:1"
+  }
+]

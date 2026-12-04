@@ -1,0 +1,30 @@
+# Neo4j pod graf OPUS.
+#   1. python converter.py "OPUS_data_model 20-07-2026.xlsx"   → generuje neo4j/*.csv
+#   2. docker compose up -d
+#   3. docker compose exec neo4j cypher-shell -u neo4j -p opusgraph \
+#        -f /var/lib/neo4j/import/load.cypher
+#   4. http://localhost:7474  (neo4j / opusgraph)  — Browser, surowy Cypher
+#   5. http://localhost:8080                       — serwis (site/)
+services:
+  neo4j:
+    image: neo4j:5-community
+    ports: ["7474:7474", "7687:7687"]
+    environment:
+      NEO4J_AUTH: neo4j/opusgraph      # dev-only, instancja lokalna
+      NEO4J_PLUGINS: '["apoc"]'        # load.cypher uzywa apoc.merge.* — etykiety sa dynamiczne
+    volumes:
+      # LOAD CSV z file:/// czyta WYLACZNIE z server.directories.import, nie z dowolnej sciezki
+      - ./neo4j:/var/lib/neo4j/import
+      - neo4j_data:/data
+  # Serwis. Statyczne pliki — cala logika jest w przegladarce, a backendem jest neo4j:
+  # strona gada z nim po bolcie (WebSocket na 7687). Musi isc po HTTP, bo ws:// z file://
+  # jest blokowane.
+  site:
+    image: nginx:alpine
+    ports: ["8080:80"]
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    depends_on: [neo4j]
+
+volumes:
+  neo4j_data:
