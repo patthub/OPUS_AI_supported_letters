@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPUS — the correspondence of Sir Henry Wotton</title>
+<meta name="description" content="526 letters of Sir Henry Wotton, 1589–1639: catalogue, itinerary, network of correspondents, map and a Cypher console over the OPUS graph.">
+
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="%232c3f9e"/><circle cx="16" cy="16" r="7.5" fill="none" stroke="%23eae7e0" stroke-width="3.2"/></svg>'>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Symbols+2&display=swap">
+<link rel="stylesheet" href="style.css">
+
+<script src="https://cdn.jsdelivr.net/npm/neo4j-driver-lite@5.28.3/lib/browser/neo4j-lite-web.min.js"></script>
+
+<nav id="rail">
+  <div id="brand">
+    <h1>OPUS</h1>
+    <p id="subtitle">The correspondence of Sir&nbsp;Henry&nbsp;Wotton<span>1589–1639</span></p>
+  </div>
+
+  <label id="search">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.6"/><path d="M10.4 10.4 14 14"/></svg>
+    <input id="find" type="search" placeholder="search…" autocomplete="off">
+    <kbd>/</kbd>
+  </label>
+
+  <div id="views">
+    <button data-view="letters" aria-current="true">Letters <i></i></button>
+    <button data-view="time">Time <i></i></button>
+    <button data-view="people">People <i></i></button>
+    <button data-view="places">Places <i></i></button>
+    <button data-view="net">Network <i></i></button>
+    <button data-view="query">Query <i></i></button>
+  </div>
+
+  <div id="foot">
+    <div id="lang"></div>
+    <div id="src"></div>
+    <div id="tally"></div>
+  </div>
+</nav>
+
+<main id="main">
+  <header id="bar"><h2 id="scope"></h2></header>
+  <div id="stage"></div>
+</main>
+
+<aside id="sheet" aria-live="polite"></aside>
+
+<div id="boot">
+  <p class="asmarked">9th of December, CIↃIↃXC. Style of Rome.</p>
+  <span class="label">connecting to Neo4j</span>
+</div>
+
+<script type="module" src="app.js"></script>
+</html>

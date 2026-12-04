@@ -1,0 +1,16 @@
+# Code only: research data and generated outputs stay local.
+*.xlsx
+output_graph.ttl
+emlo_lookup.csv
+emlo_lookup.json
+demo_scans.json
+neo4j/*.csv
+comentions*
+report-*
+site/opus.json
+site/net3d.json
+site/iiif/
+viewer/graph-data.js
+.venv/
+__pycache__/
+.gradio/

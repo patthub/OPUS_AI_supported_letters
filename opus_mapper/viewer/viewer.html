@@ -1,0 +1,337 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>OPUS — sieć korespondencji</title>
+<script src="https://cdn.jsdelivr.net/npm/neo4j-driver-lite@5.28.3/lib/browser/neo4j-lite-web.min.js"></script>
+<style>
+  :root { --ink:#e8e6e1; --dim:#6a6862; --faint:#3a3833; --accent:#e0a458; --line:#1c1b18; }
+  * { box-sizing:border-box; }
+  html, body { height:100%; margin:0; }
+  body { background:#000; color:var(--ink); overflow:hidden;
+         font:12px/1.5 ui-sans-serif,system-ui,-apple-system,"Helvetica Neue",sans-serif;
+         -webkit-font-smoothing:antialiased; }
+
+  header { display:flex; align-items:baseline; gap:26px; padding:16px 22px 12px; }
+  header h1 { margin:0; font-size:13px; font-weight:500; letter-spacing:.02em; }
+  .meta { color:var(--dim); font-size:10.5px; letter-spacing:.09em; text-transform:uppercase;
+          font-variant-numeric:tabular-nums; }
+  #q { background:none; border:none; border-bottom:1px solid var(--line); color:var(--ink);
+       font:inherit; font-size:11px; width:190px; padding:2px 0; outline:none; margin-left:auto; }
+  #q:focus { border-bottom-color:var(--accent); }
+  #q::placeholder { color:var(--faint); }
+
+  main { position:absolute; inset:52px 0 0; }
+  canvas#tl { display:block; cursor:crosshair; }
+
+  #tip { position:fixed; pointer-events:none; opacity:0; transition:opacity .12s;
+         background:#0a0a09; border:1px solid var(--line); padding:7px 9px; font-size:11px;
+         max-width:280px; line-height:1.45; z-index:5; }
+  #tip b { font-weight:500; color:var(--accent); }
+  #tip .s { color:var(--dim); }
+
+  #panel { position:absolute; right:0; top:0; bottom:0; width:270px; padding:18px 22px;
+           overflow-y:auto; background:linear-gradient(90deg,#0000,#000 22px); display:none; }
+  #panel.on { display:block; }
+  #panel h2 { margin:0 0 2px; font-size:15px; font-weight:500; }
+  #panel .k { color:var(--dim); font-size:10px; letter-spacing:.09em; text-transform:uppercase;
+              margin-bottom:14px; }
+  #panel dl { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; margin:0 0 16px;
+              font-size:11.5px; }
+  #panel dt { color:var(--dim); }
+  #panel dd { margin:0; word-break:break-word; font-variant-numeric:tabular-nums; }
+  #panel a { color:var(--accent); text-decoration:none; }
+  #panel h3 { font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:var(--dim);
+              margin:16px 0 7px; font-weight:500; }
+  #panel p { margin:0 0 12px; font-size:11.5px; color:rgba(232,230,225,.8); }
+  #panel .r { display:flex; gap:8px; font-size:11.5px; padding:2.5px 0; cursor:pointer; }
+  #panel .r:hover span:first-child { color:var(--accent); }
+  #panel .r span:first-child { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  #panel .r span:last-child { color:var(--dim); font-variant-numeric:tabular-nums; }
+  #close { position:absolute; right:18px; top:14px; color:var(--dim); cursor:pointer;
+           font-size:15px; line-height:1; }
+
+  #legend { position:absolute; left:22px; bottom:14px; color:var(--faint); font-size:10px;
+            letter-spacing:.06em; }
+  #boot { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+          color:var(--dim); font-size:11.5px; line-height:1.9; text-align:center; }
+  #boot code { color:var(--accent); font:11px/1.9 ui-monospace,SFMono-Regular,Menlo,monospace; }
+</style>
+
+<header>
+  <h1>OPUS</h1>
+  <span class="meta" id="counts"></span>
+  <input id="q" type="search" placeholder="szukaj osoby…" autocomplete="off" disabled>
+</header>
+
+<main>
+  <canvas id="tl"></canvas>
+  <div id="panel"><div id="close">×</div><div id="pbody"></div></div>
+  <div id="boot">łączę z Neo4j…</div>
+</main>
+<div id="tip"></div>
+<div id="legend">łuk = list · pas = korespondent · oś pozioma = data napisania</div>
+
+<script>
+const $ = s => document.querySelector(s);
+
+// ── zrodlo danych: bolt, nie plik ─────────────────────────────────────────────
+// ponytail: haslo w zrodle — instancja lokalna z docker-compose.yml, dev-only.
+// Przed wystawieniem na zewnatrz: uzytkownik read-only + proxy, nie to.
+const DB = neo4j.driver('neo4j://localhost:7687', neo4j.auth.basic('neo4j', 'opusgraph'));
+const q = (cypher, params = {}) =>
+  DB.executeQuery(cypher, params).then(r => r.records.map(x => x.toObject()));
+
+const NAME = {};
+let LETTERS = [], T0, T1, YEAR0, YEAR1, lanes = [], laneOf = {};
+
+// daty niepelne (xsd:gYear / gYearMonth) trafiaja na srodek okresu i sa oznaczone —
+// inaczej 61 listow wypadloby z widoku bez sladu
+const pad = d => d.length === 4 ? d + '-07-01' : d.length === 7 ? d + '-15' : d;
+
+async function boot() {
+  let rows;
+  try {
+    rows = await q(`
+      MATCH (l:LetterManifestation)-[:AUTHOR]->(a)
+      MATCH (l)-[:RECIPIENT]->(r)
+      WHERE l.dateCreated IS NOT NULL
+      RETURN l.uri AS id, l.dateCreated AS date,
+             a.uri AS a, a.label AS an, r.uri AS r, r.label AS rn`);
+  } catch (e) {
+    $('#boot').innerHTML = `Neo4j nie odpowiada na <code>bolt://localhost:7687</code>.<br>` +
+      `<code>docker compose up -d</code><br><span style="opacity:.55">${e.message}</span>`;
+    return;
+  }
+  LETTERS = rows.map(r => ({ id: r.id, date: pad(r.date), prec: r.date.length,
+                             a: r.a, r: r.r, label: r.id.split('/').pop() }));
+  for (const r of rows) {
+    NAME[r.a] = r.an || r.a.split('/').pop();
+    NAME[r.r] = r.rn || r.r.split('/').pop();
+  }
+  model();
+  $('#boot').remove();
+  $('#q').disabled = false;
+  resize();
+  const deep = location.hash.match(/[#&]p=([^&]+)/);
+  if (deep) {
+    const hit = lanes.find(p => p.uri.endsWith('/' + decodeURIComponent(deep[1])));
+    if (hit) select(hit.uri);
+  }
+}
+
+function model() {
+  T0 = Math.min(...LETTERS.map(l => t(l.date)));
+  T1 = Math.max(...LETTERS.map(l => t(l.date)));
+  YEAR0 = new Date(T0).getUTCFullYear(); YEAR1 = new Date(T1).getUTCFullYear();
+
+  const stats = {};
+  for (const l of LETTERS) {
+    for (const [uri, dir] of [[l.a, 'sent'], [l.r, 'recv']]) {
+      const s = stats[uri] ||= { uri, label: NAME[uri], sent: 0, recv: 0,
+                                 first: Infinity, last: -Infinity, with: {} };
+      s[dir]++; s.first = Math.min(s.first, t(l.date)); s.last = Math.max(s.last, t(l.date));
+    }
+    stats[l.a].with[l.r] = (stats[l.a].with[l.r] || 0) + 1;
+    stats[l.r].with[l.a] = (stats[l.r].with[l.a] || 0) + 1;
+  }
+  // pasy uporzadkowane chronologicznie wg pierwszego listu — z tego bierze sie ukosna
+  // struktura obrazu: widac, kto wchodzi do korespondencji i kiedy z niej znika
+  lanes = Object.values(stats).sort((a, b) => a.first - b.first || b.sent - a.sent);
+  lanes.forEach((p, i) => p.i = i);
+  laneOf = Object.fromEntries(lanes.map(p => [p.uri, p]));
+  $('#counts').textContent =
+    `${LETTERS.length} listów · ${YEAR0}–${YEAR1} · ${lanes.length} korespondentów`;
+}
+
+// ── rysowanie ─────────────────────────────────────────────────────────────────
+const t = d => new Date(d + 'T00:00:00Z').getTime();
+const fmt = ms => new Date(ms).toISOString().slice(0, 10);
+const clip = (s, n) => s.length > n ? s.slice(0, n - 1) + '…' : s;
+
+const cv = $('#tl'), ctx = cv.getContext('2d');
+const M = { l: 186, r: 30, t: 34, b: 26 };
+const PANEL_W = 300;
+let W, H, laneH, sel = null, hover = null, matches = new Set();
+
+const X = d => M.l + (t(d) - T0) / (T1 - T0) * (W - M.l - M.r);
+const Y = p => M.t + (p.i + .5) * laneH;
+
+function resize() {
+  const dpr = devicePixelRatio || 1;
+  W = cv.clientWidth = innerWidth;
+  H = cv.clientHeight = innerHeight - 52;
+  cv.width = W * dpr; cv.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  laneH = (H - M.t - M.b) / (lanes.length || 1);
+  draw();
+}
+
+function draw() {
+  if (!lanes.length) return;
+  M.r = $('#panel').classList.contains('on') ? PANEL_W : 30;   // panel nie zaslania osi
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+  ctx.textBaseline = 'middle';
+
+  // oś lat
+  ctx.strokeStyle = '#1c1b18'; ctx.fillStyle = '#3a3833'; ctx.lineWidth = 1;
+  ctx.textAlign = 'center';
+  for (let y = Math.ceil(YEAR0 / 5) * 5; y <= YEAR1; y += 5) {
+    const x = X(y + '-01-01');
+    ctx.beginPath(); ctx.moveTo(x, M.t - 12); ctx.lineTo(x, H - M.b); ctx.stroke();
+    ctx.fillText(y, x, M.t - 20);
+  }
+
+  // pasy: nazwisko + linia aktywnosci od pierwszego do ostatniego listu
+  ctx.textAlign = 'right';
+  for (const p of lanes) {
+    const y = Y(p), on = !sel || sel === p.uri || sel in p.with;
+    const hit = matches.size ? matches.has(p.uri) : true;
+    ctx.strokeStyle = sel === p.uri ? 'rgba(224,164,88,.6)'
+                    : on && hit ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.025)';
+    ctx.beginPath(); ctx.moveTo(X(fmt(p.first)), y); ctx.lineTo(X(fmt(p.last)), y); ctx.stroke();
+    if (laneH >= 7 || sel === p.uri || matches.has(p.uri)) {
+      ctx.fillStyle = sel === p.uri ? '#e0a458'
+                    : hover === p.uri ? '#e8e6e1'
+                    : on && hit ? 'rgba(232,230,225,.68)' : 'rgba(232,230,225,.12)';
+      ctx.fillText(clip(p.label, 26), M.l - 12, y);
+    }
+  }
+
+  // listy: luk od pasa autora do pasa odbiorcy w punkcie daty
+  for (const l of LETTERS) {
+    const a = laneOf[l.a], r = laneOf[l.r];
+    const x = X(l.date), ya = Y(a), yr = Y(r);
+    const active = !sel || sel === l.a || sel === l.r;
+    ctx.strokeStyle = !active ? 'rgba(255,255,255,.03)'
+                    : sel ? 'rgba(224,164,88,.62)'
+                    : hover && (hover === l.a || hover === l.r) ? 'rgba(232,230,225,.62)'
+                    : 'rgba(255,255,255,.22)';
+    ctx.lineWidth = active && sel ? 1 : .65;
+    ctx.beginPath();
+    ctx.moveTo(x, ya);
+    // Lekkie wybrzuszenie w bok — proste pionowe kreski zlewalyby sie w szczotke.
+    // Ograniczone, bo oba konce siedza na wlasciwej dacie i luk nie moze sugerowac innej.
+    ctx.quadraticCurveTo(x + Math.min(Math.abs(yr - ya) * .11, 42), (ya + yr) / 2, x, yr);
+    ctx.stroke();
+    if (active) {
+      ctx.fillStyle = l.prec < 10 ? 'rgba(224,164,88,.35)' : 'rgba(255,255,255,.4)';
+      ctx.beginPath(); ctx.arc(x, ya, 1.15, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, yr, 1.15, 0, 7); ctx.fill();
+    }
+  }
+}
+
+// ── interakcja ────────────────────────────────────────────────────────────────
+function laneAt(y) {
+  const i = Math.floor((y - M.t) / laneH);
+  return i >= 0 && i < lanes.length ? lanes[i] : null;
+}
+function letterAt(x, y) {
+  const p = laneAt(y); if (!p) return null;
+  let best = null, bd = 7;
+  for (const l of LETTERS) {
+    if (l.a !== p.uri && l.r !== p.uri) continue;
+    const d = Math.abs(X(l.date) - x);
+    if (d < bd) { bd = d; best = l; }
+  }
+  return best;
+}
+const PREC = { 4: ' <span class="s">(tylko rok)</span>', 7: ' <span class="s">(tylko miesiąc)</span>' };
+
+function tipAt(e, html) {
+  const tip = $('#tip');
+  tip.innerHTML = html; tip.style.opacity = 1;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 300) + 'px';
+  tip.style.top = (e.clientY + 16) + 'px';
+}
+cv.onmousemove = e => {
+  if (!lanes.length) return;
+  const p = laneAt(e.offsetY), l = letterAt(e.offsetX, e.offsetY);
+  const uri = p ? p.uri : null;
+  if (uri !== hover) { hover = uri; draw(); }
+  if (l) tipAt(e, `<b>${l.date.slice(0, l.prec)}${PREC[l.prec] || ''}</b><br>
+      ${laneOf[l.a].label} <span class="s">→</span> ${laneOf[l.r].label}
+      <br><span class="s">${l.label}</span>`);
+  else if (p) tipAt(e, `<b>${p.label}</b><br><span class="s">${p.sent} wysłanych ·
+      ${p.recv} otrzymanych · ${fmt(p.first).slice(0, 4)}–${fmt(p.last).slice(0, 4)}</span>`);
+  else $('#tip').style.opacity = 0;
+};
+cv.onmouseleave = () => { hover = null; $('#tip').style.opacity = 0; draw(); };
+// klik w luk otwiera list, klik obok — korespondenta
+cv.onclick = e => {
+  const l = letterAt(e.offsetX, e.offsetY);
+  if (l) return letter(l);
+  const p = laneAt(e.offsetY); select(p ? p.uri : null);
+};
+
+// ── panel ─────────────────────────────────────────────────────────────────────
+const esc = s => String(s).replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;');
+const val = v => /^https?:\/\//.test(v)
+  ? `<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v).replace(/^https?:\/\//, '').slice(0, 32)}…</a>`
+  : esc(v);
+const dl = pairs => '<dl>' + pairs.filter(([, v]) => v != null && v !== '')
+  .map(([k, v]) => `<dt>${k}</dt><dd>${val(v)}</dd>`).join('') + '</dl>';
+const show = html => { $('#pbody').innerHTML = html; $('#panel').classList.add('on'); draw(); };
+
+async function select(uri) {
+  sel = uri; draw();
+  // link do konkretnej osoby da sie wyslac mailem — stad hash, a nie stan tylko w pamieci
+  history.replaceState(null, '', uri ? '#p=' + uri.split('/').pop() : location.pathname);
+  if (!uri) { $('#panel').classList.remove('on'); draw(); return; }
+  const p = laneOf[uri];
+  const top = Object.entries(p.with).sort((a, b) => b[1] - a[1]).slice(0, 14);
+  show(`<h2>${esc(p.label)}</h2><div class="k">korespondent</div>` +
+    dl([['wysłane', p.sent], ['otrzymane', p.recv],
+        ['okres', `${fmt(p.first)} – ${fmt(p.last)}`], ['partnerzy', Object.keys(p.with).length]]) +
+    `<h3>Koresponduje z</h3>` +
+    top.map(([u, n]) => `<div class="r" data-uri="${u}"><span>${esc(laneOf[u].label)}</span>
+      <span>${n}</span></div>`).join(''));
+
+  // reszta rekordu siedzi w bazie i schodzi dopiero na klik — nie ma powodu wozic jej z gory
+  const [row] = await q('MATCH (p:Person {uri:$uri}) RETURN p{.*} AS p', { uri });
+  if (sel !== uri || !row) return;
+  const d = row.p;
+  $('#pbody').insertAdjacentHTML('beforeend', '<h3>Rekord</h3>' +
+    dl([['ur.', d.birthDate], ['zm.', d.deathDate], ['rola', d.jobTitle],
+        ['sameAs', d.sameAs], ['ID', uri.split('/').pop()]]) +
+    (d.note ? `<p>${esc(clip(d.note, 400))}</p>` : ''));
+}
+
+async function letter(l) {
+  const head = `<h2>${esc(l.label)}</h2><div class="k">list · ${l.date.slice(0, l.prec)}</div>`;
+  show(head);
+  const [row] = await q(`
+    MATCH (l:LetterManifestation {uri:$uri})
+    OPTIONAL MATCH (l)-[:LOCATION_CREATED]->(o:Place)
+    OPTIONAL MATCH (l)-[:DESTINATION]->(p:Place)
+    RETURN l{.*} AS l, o.label AS origin, p.label AS dest,
+           [(l)-[:MENTIONS]->(m) | coalesce(m.label, m.surfaceForm)][0..14] AS mentions`,
+    { uri: l.id });
+  if (!row) return;
+  const d = row.l, men = (row.mentions || []).filter(Boolean);
+  show(head +
+    dl([['data', d.dateAsMarked || d.dateCreated],
+        ['od', laneOf[l.a].label], ['do', laneOf[l.r].label],
+        ['z', row.origin], ['dokąd', row.dest],
+        ['język', d.inLanguage], ['edycja', d.edition], ['źródło', d.contentUrl]]) +
+    (d.incipit ? `<h3>Incipit</h3><p>${esc(d.incipit)}</p>` : '') +
+    (d.abstract ? `<h3>Streszczenie</h3><p>${esc(d.abstract)}</p>` : '') +
+    (men.length ? '<h3>Wzmiankowani</h3>' +
+      men.map(m => `<div class="r"><span>${esc(m)}</span></div>`).join('') : ''));
+}
+
+$('#panel').onclick = e => {
+  const r = e.target.closest('.r');
+  if (r?.dataset.uri) select(r.dataset.uri);
+  if (e.target.id === 'close') select(null);
+};
+
+$('#q').oninput = e => {
+  const s = e.target.value.trim().toLowerCase();
+  matches = new Set(s ? lanes.filter(p => p.label.toLowerCase().includes(s)).map(p => p.uri) : []);
+  if (matches.size === 1) select([...matches][0]); else draw();
+};
+
+addEventListener('resize', resize);
+boot();
+</script>
